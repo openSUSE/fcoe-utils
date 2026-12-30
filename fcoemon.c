@@ -3590,6 +3590,12 @@ static void fcm_srv_receive(void *arg)
 		}
 	}
 
+	if (cred == NULL || cred->uid != 0) {
+		FCM_LOG_ERR(EPERM, "Rejected CLIF request from uid %d",
+			    cred ? (int)cred->uid : -1);
+		return;
+	}
+
 	data = (struct clif_data *)buf;
 	size = res;
 	if (size < sizeof(*data)) {
@@ -3609,13 +3615,6 @@ static void fcm_srv_receive(void *arg)
 	cmd = data->cmd;
 	strncpy(ifname, data->ifname, IFNAMSIZ);
 	ifname[sizeof(data->ifname)] = 0;
-
-	if (cmd != CLIF_PID_CMD && (cred == NULL || cred->uid != 0)) {
-		FCM_LOG_ERR(EPERM, "Rejected CLIF request from uid %d",
-			    cred ? (int)cred->uid : -1);
-		rc = EFAIL;
-		goto err;
-	}
 
 	if (cmd != CLIF_PID_CMD) {
 		rc = fcoe_validate_interface(ifname);
